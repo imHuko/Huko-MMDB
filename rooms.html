@@ -35,6 +35,7 @@
 <nav>
     <a href="index.html">Search</a>
     <a href="zones.html">Zones</a>
+        <a href="quests.html">Quests</a>
     <a href="leaderboard.html">Leaderboard</a>
     <div class="dropdown">
         <span class="dropbtn">Games ▼</span>
@@ -148,6 +149,13 @@
     document.getElementById('room-search').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') doSearch();
     });
+
+    // Quest pages link a "Journey to ..." step here as rooms.html?q=<room name>.
+    var roomParam = new URLSearchParams(window.location.search).get('q');
+    if (roomParam) {
+        document.getElementById('room-search').value = roomParam;
+        doSearch();
+    }
 
     async function doSearch() {
         searchQuery = document.getElementById('room-search').value.trim();

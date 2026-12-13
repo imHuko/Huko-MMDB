@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quests - HukoDB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: "Inter", sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background: #1a1a1a; color: #ccc; }
+        a { color: #8787FF; }
+        h1, h2 { color: #C0C0C0; }
+        nav { background: #222; padding: 10px; margin: 10px 0; border-radius: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+        nav a { margin-right: 15px; color: #8787FF; text-decoration: none; }
+        nav a:hover { color: #C0C0C0; }
+        nav .dropdown { position: relative; display: inline-block; margin-right: 15px; }
+        nav .dropbtn { cursor: pointer; color: #8787FF; }
+        nav .dropdown-content { display: none; position: absolute; top: 100%; left: 0; background: #333; min-width: 160px; border: 1px solid #444; border-radius: 3px; z-index: 1000; }
+        nav .dropdown-content a { display: block; padding: 8px 12px; margin: 0; white-space: nowrap; }
+        nav .dropdown-content a:hover { background: #444; color: #C0C0C0; }
+        nav .dropdown:hover .dropdown-content { display: block; }
+        .search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 15px 0; }
+        .search-row input, .search-row select { padding: 8px; background: #333; color: #ccc; border: 1px solid #555; border-radius: 3px; font-family: inherit; font-size: 13px; }
+        .search-row input { width: 240px; }
+        .search-row select { max-width: 300px; }
+        .search-row label { font-size: 12px; color: #888; }
+        .search-row button { padding: 8px 14px; background: #333; color: #ccc; border: 1px solid #555; border-radius: 3px; cursor: pointer; font-family: inherit; font-size: 13px; }
+        .search-row button:hover { background: #444; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #333; color: #888; padding: 8px; text-align: left; font-size: 13px; border: 1px solid #444; cursor: pointer; user-select: none; }
+        th:hover { color: #ccc; }
+        th.no-sort { cursor: default; }
+        th.no-sort:hover { color: #888; }
+        td { padding: 7px 8px; border-bottom: 1px solid #2a2a2a; font-size: 13px; }
+        tr:hover td { background: #222; }
+        .qm { color: #888; }
+        .num { color: #888; font-variant-numeric: tabular-nums; }
+        .sort-arrow { font-size: 10px; color: #8787FF; margin-left: 3px; }
+        .empty { color: #555; padding: 30px 0; text-align: center; }
+        .load-more { text-align: center; margin: 18px 0; }
+        .load-more button { padding: 8px 20px; background: #8787FF; color: #000; border: none; border-radius: 3px; cursor: pointer; font-family: inherit; font-size: 13px; }
+        #sticky-header { position: sticky; top: 0; z-index: 100; background: #1a1a1a; }
+    </style>
+</head>
+<body>
+    <div style="margin-bottom:6px;text-align:center;"><a href="index.html" style="text-decoration:none;"><img src="images/logo.png" alt="HukoDB" style="height:130px;cursor:pointer;"></a></div>
+    <div id="sticky-header">
+    <nav>
+        <a href="index.html">Search</a>
+        <a href="zones.html">Zones</a>
+        <a href="quests.html">Quests</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="leaderboard.html">Leaderboard</a>
+
+        <div class="dropdown">
+            <span class="dropbtn">Games ▼</span>
+            <div class="dropdown-content">
+                <a href="daily.html">Daily</a>
+                <!-- <a href="zonequiz.html">Zone Quiz</a> (hidden for now) -->
+                <a href="mobguess.html">Mob Guess</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <span class="dropbtn">Community Tools ▼</span>
+            <div class="dropdown-content">
+                <a href="market.html">Market</a>
+                <a href="lfg.html">LFG</a>
+            </div>
+        </div>
+        <div class="dropdown">
+            <span class="dropbtn">More ▼</span>
+            <div class="dropdown-content">
+                <a href="info.html">About</a>
+                <a href="ideas.html">Ideas</a>
+            </div>
+        </div>
+        <div class="dropdown">
+            <span class="dropbtn">Sites ▼</span>
+            <div class="dropdown-content">
+                <a href="https://annwn.info" target="_blank" rel="noopener">Annwn</a>
+                <a href="https://ooc.dune.net" target="_blank" rel="noopener">OOC</a>
+                <a href="https://alyria-online.com" target="_blank" rel="noopener">Alyria-Online</a>
+            </div>
+        </div>
+        <div class="dropdown" id="editor-dropdown" style="display:none;">
+            <span class="dropbtn">Editor ▼</span>
+            <div class="dropdown-content">
+                <a href="import.html">Add Equipment</a>
+                <a href="batch.html">Batch Import</a>
+            </div>
+        </div>
+        <span id="login-link"><a href="login.html">Login</a></span>
+        <span id="signup-link"><a href="signup.html" style="color:#44aa44;">Sign Up</a></span>
+        <span id="logout-link" style="display:none;"><a href="#" onclick="logout()">Logout</a></span>
+        <span id="admin-link" style="display:none;"><a href="admin.html" style="color:#FFD700;font-weight:bold;">Admin Panel</a></span>
+    </nav>
+    <script>document.querySelectorAll('nav a').forEach(function(a){if(a.href.split('/').pop()===location.pathname.split('/').pop())a.style.color='#00FFFF';});</script>
+    </div>
+
+    <h2>Quests</h2>
+    <p style="color:#888;font-size:13px;">All documented quests. Click a quest to see its phases and hints.</p>
+
+    <div class="search-row">
+        <input type="text" id="q-search" placeholder="Search quest or quest master..." oninput="apply()">
+        <select id="q-qm" onchange="apply()"><option value="">All quest masters</option></select>
+        <label for="q-lvl">Your level</label>
+        <input type="number" id="q-lvl" min="1" style="width:80px;" oninput="apply()">
+        <button onclick="resetFilters()">Reset</button>
+    </div>
+
+    <p id="q-count" style="color:#888;font-size:13px;"></p>
+    <table>
+        <thead>
+            <tr>
+                <th onclick="sortBy('name')">Quest <span class="sort-arrow" id="sort-name"></span></th>
+                <th onclick="sortBy('qm')" style="width:220px;">Quest Master <span class="sort-arrow" id="sort-qm"></span></th>
+                <th onclick="sortBy('lo')" style="width:90px;">Level <span class="sort-arrow" id="sort-lo"></span></th>
+                <th onclick="sortBy('min')" style="width:80px;">Minutes <span class="sort-arrow" id="sort-min"></span></th>
+                <th onclick="sortBy('ph')" style="width:70px;">Phases <span class="sort-arrow" id="sort-ph"></span></th>
+            </tr>
+        </thead>
+        <tbody id="q-tbody"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+    </table>
+    <div class="load-more" id="load-more"></div>
+
+    <script>
+        var all = [];
+        var view = [];
+        var shown = 0;
+        var PAGE = 200;
+        var sortCol = 'name';
+        var sortDir = 1;
+
+        fetch('quests/index.json').then(function(r) { return r.json(); }).then(function(rows) {
+            all = rows.map(function(r) {
+                return { n: r[0], name: r[1], qm: r[2], lo: r[3], hi: r[4], min: r[5], ph: r[6] };
+            });
+            buildQmSelect();
+            apply();
+        }).catch(function() {
+            document.getElementById('q-tbody').innerHTML = '<tr><td colspan="5" class="empty">Could not load quest data.</td></tr>';
+        });
+
+        function buildQmSelect() {
+            var sel = document.getElementById('q-qm');
+            var seen = {};
+            all.forEach(function(q) { seen[q.qm] = true; });
+            Object.keys(seen).sort(function(a, b) { return a.localeCompare(b); }).forEach(function(qm) {
+                var o = document.createElement('option');
+                o.value = qm;
+                o.textContent = qm;
+                sel.appendChild(o);
+            });
+        }
+
+        window.resetFilters = function() {
+            document.getElementById('q-search').value = '';
+            document.getElementById('q-qm').value = '';
+            document.getElementById('q-lvl').value = '';
+            apply();
+        };
+
+        window.apply = function() {
+            var text = document.getElementById('q-search').value.toLowerCase().trim();
+            var qm = document.getElementById('q-qm').value;
+            var lvl = parseInt(document.getElementById('q-lvl').value, 10);
+
+            view = all.filter(function(q) {
+                if (qm && q.qm !== qm) return false;
+                if (text && q.name.toLowerCase().indexOf(text) < 0 && q.qm.toLowerCase().indexOf(text) < 0) return false;
+                if (!isNaN(lvl) && lvl > 0) {
+                    if (q.lo > lvl) return false;
+                    if (q.hi > 0 && q.hi < lvl) return false;
+                }
+                return true;
+            });
+
+            sortView();
+            shown = 0;
+            document.getElementById('q-tbody').innerHTML = '';
+            document.getElementById('q-count').textContent = view.length + ' quests';
+            if (view.length === 0) {
+                document.getElementById('q-tbody').innerHTML = '<tr><td colspan="5" class="empty">No quests match.</td></tr>';
+                document.getElementById('load-more').innerHTML = '';
+                return;
+            }
+            showMore();
+        };
+
+        window.sortBy = function(col) {
+            if (sortCol === col) { sortDir *= -1; }
+            else { sortCol = col; sortDir = (col === 'name' || col === 'qm') ? 1 : -1; }
+            sortView();
+            shown = 0;
+            document.getElementById('q-tbody').innerHTML = '';
+            showMore();
+        };
+
+        function sortView() {
+            view.sort(function(a, b) {
+                if (sortCol === 'name' || sortCol === 'qm') return sortDir * a[sortCol].localeCompare(b[sortCol]);
+                return sortDir * (a[sortCol] - b[sortCol]);
+            });
+            ['name', 'qm', 'lo', 'min', 'ph'].forEach(function(c) {
+                var el = document.getElementById('sort-' + c);
+                if (el) el.textContent = sortCol === c ? (sortDir === -1 ? '▼' : '▲') : '';
+            });
+        }
+
+        function showMore() {
+            var tbody = document.getElementById('q-tbody');
+            var end = Math.min(shown + PAGE, view.length);
+            var html = '';
+            for (var i = shown; i < end; i++) {
+                var q = view[i];
+                html += '<tr>'
+                    + '<td><a href="quest.html?n=' + q.n + '">' + escHtml(q.name) + '</a></td>'
+                    + '<td class="qm">' + escHtml(q.qm) + '</td>'
+                    + '<td class="num">' + levelText(q) + '</td>'
+                    + '<td class="num">' + (q.min > 0 ? q.min : '?') + '</td>'
+                    + '<td class="num">' + q.ph + '</td>'
+                    + '</tr>';
+            }
+            tbody.insertAdjacentHTML('beforeend', html);
+            shown = end;
+
+            var more = document.getElementById('load-more');
+            if (shown < view.length) {
+                more.innerHTML = '<button onclick="showMore()">Show more (' + (view.length - shown) + ' left)</button>';
+            } else {
+                more.innerHTML = '';
+            }
+        }
+
+        function levelText(q) {
+            if (q.hi > 0 && q.hi !== q.lo) return q.lo + '&ndash;' + q.hi;
+            return String(q.lo);
+        }
+
+        function escHtml(s) {
+            if (s === null || s === undefined) return '';
+            var d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+    </script>
+
+    <script>
+        function hasSession() { return Object.keys(localStorage).some(function(k){return k.startsWith('sb-') && localStorage.getItem(k);}); }
+        if (sessionStorage.getItem('editor_logged_in') === 'true') {
+            document.getElementById('editor-dropdown').style.display = 'inline-block';
+            document.getElementById('admin-link').style.display = 'inline';
+            document.getElementById('logout-link').style.display = 'inline';
+            document.getElementById('login-link').style.display = 'none';
+        }
+        if (localStorage.getItem('user_logged_in') === 'true' || hasSession()) {
+            document.getElementById('login-link').style.display = 'none';
+            document.getElementById('signup-link').style.display = 'none';
+            document.getElementById('admin-link').style.display = 'inline';
+            document.getElementById('logout-link').style.display = 'inline';
+        }
+        function logout() {
+            Object.keys(localStorage).filter(function(k){return k.startsWith('sb-');}).forEach(function(k){localStorage.removeItem(k);});
+            sessionStorage.removeItem('editor_logged_in');
+            sessionStorage.removeItem('editor_name');
+            localStorage.removeItem('user_logged_in');
+            localStorage.removeItem('username');
+            location.reload();
+        }
+    </script>
+<script src="nav-collapse.js"></script>
+</body>
+</html>

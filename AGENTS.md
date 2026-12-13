@@ -64,3 +64,15 @@ Plugin is **self-contained** — doesn't need modified async.lua. The local asyn
 - "a page of parchment": 114 copies
 
 **Fix**: `deduplicate-items_db.sql` consolidates each name group to one canonical `itemid` (prefers the itemid with the most location entries, then numeric EQDB ids). Re-points `itemsloc_db` references, deletes duplicates. 0 duplicate name groups remain after running in Supabase SQL Editor.
+
+## Upload path and "Failed: 401" (November 2026)
+
+The plugin does not write to Supabase directly. It sends `POST /rest/v1/equipment` to the relay `https://mm-gear-relay.mm-gear.workers.dev`, which forwards `/rest/v1/*` to project `fpvwpxtsrmrmdvnswrzx` with its own key. That key is the **anon** role, and the relay ignores any client `apikey` header (a bogus one still returns 200 on GET).
+
+So a plugin `Failed: 401` is never a plugin or TLS problem — the request reached PostgREST and was refused. Distinguish the two refusals by response header:
+- `Proxy-Status: PostgREST; error=42501` + `WWW-Authenticate: Bearer` → the role is missing a table GRANT on `public.equipment` (this is what happened). GET kept working, INSERT/UPDATE/DELETE were revoked during the casino security work.
+- `sb-error-code: UNAUTHORIZED_MISSING_API_KEY` → the relay stopped attaching its key.
+
+Probe without writing anything: `POST /rest/v1/equipment` with body `[]` returns 201 when writes are allowed and 401 `42501` when they are not.
+
+**Fix**: `schema-equipment-writes.sql` re-grants `select, insert, update, delete` on `public.equipment` to `anon` and `authenticated` and adds permissive `equipment_*_open` policies for the case where RLS is enabled. It does not change whether RLS is on. After running it, re-run the empty-array POST and expect 201.

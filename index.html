@@ -71,6 +71,7 @@
     <nav aria-label="Main navigation">
         <a href="index.html">Search</a>
         <a href="zones.html">Zones</a>
+        <a href="quests.html">Quests</a>
         <a href="rooms.html">Rooms</a>
         <a href="food.html">Food</a>
         <a href="leaderboard.html">Leaderboard</a>
@@ -1586,9 +1587,25 @@ document.getElementById('mob-search-input').addEventListener('keyup', function(e
                         contributors[ln].locs = (contributors[ln].locs || 0) + 1;
                     }
                 }
+                // Quest work is not in submission_history, so it is credited here
+                // by hand. Sinon's quests count towards his total.
+                var QUEST_CREDITS = { sinon: 2500 };
+                Object.keys(QUEST_CREDITS).forEach(function(qName) {
+                    var hit = null;
+                    Object.keys(contributors).forEach(function(k) {
+                        if (k.toLowerCase() === qName) hit = k;
+                    });
+                    if (hit) {
+                        contributors[hit].quests = (contributors[hit].quests || 0) + QUEST_CREDITS[qName];
+                    } else {
+                        var label = qName.charAt(0).toUpperCase() + qName.slice(1);
+                        contributors[label] = { name: label, total: 0, eqdb: 0, personal: 0, locs: 0, quests: QUEST_CREDITS[qName] };
+                    }
+                });
+
                 var sorted = Object.values(contributors).sort(function(a, b) {
-                    var aCombined = a.total + (a.locs || 0);
-                    var bCombined = b.total + (b.locs || 0);
+                    var aCombined = a.total + (a.locs || 0) + (a.quests || 0);
+                    var bCombined = b.total + (b.locs || 0) + (b.quests || 0);
                     return bCombined - aCombined;
                 });
                 if (sorted.length === 0) { el.textContent = 'No other contributors yet.'; return; }
@@ -1600,10 +1617,11 @@ document.getElementById('mob-search-input').addEventListener('keyup', function(e
                     html += '<div style="margin:2px 0;">'
                         + '<span style="min-width:24px;display:inline-block;">' + rank + '</span> '
                         + '<strong style="color:#aaa;">' + escapeHtml(c.name) + '</strong> — '
-                        + (c.total + (c.locs || 0)) + ' total'
+                        + (c.total + (c.locs || 0) + (c.quests || 0)) + ' total'
                         + ' <span style="color:#44aa44;">' + c.eqdb + ' EQDB</span>'
                         + ' <span style="color:#ffaa00;">' + c.personal + ' personal</span>'
                         + (c.locs ? ' <span style="color:#8787FF;">' + c.locs + ' item locs</span>' : '')
+                        + (c.quests ? ' <span style="color:#ff66cc;">' + c.quests + ' quests</span>' : '')
                         + '</div>';
                 }
                 el.innerHTML = html;

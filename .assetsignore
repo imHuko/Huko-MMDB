@@ -19,6 +19,10 @@ New folder/
 audio/README.txt
 
 # --- server-side and operator files ---------------------------------------
+# mm_quests.db is the quest source. The site reads the exported JSON in
+# quests/ (see export-quests.py), not the database itself.
+*.db
+*.py
 *.sql
 schema-*.sql
 wrangler.jsonc

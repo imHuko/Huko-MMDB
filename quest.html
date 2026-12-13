@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quest - HukoDB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: "Inter", sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background: #1a1a1a; color: #ccc; }
+        a { color: #8787FF; }
+        h1, h2, h3 { color: #C0C0C0; }
+        nav { background: #222; padding: 10px; margin: 10px 0; border-radius: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+        nav a { margin-right: 15px; color: #8787FF; text-decoration: none; }
+        nav a:hover { color: #C0C0C0; }
+        nav .dropdown { position: relative; display: inline-block; margin-right: 15px; }
+        nav .dropbtn { cursor: pointer; color: #8787FF; }
+        nav .dropdown-content { display: none; position: absolute; top: 100%; left: 0; background: #333; min-width: 160px; border: 1px solid #444; border-radius: 3px; z-index: 1000; }
+        nav .dropdown-content a { display: block; padding: 8px 12px; margin: 0; white-space: nowrap; }
+        nav .dropdown-content a:hover { background: #444; color: #C0C0C0; }
+        nav .dropdown:hover .dropdown-content { display: block; }
+        .back { font-size: 13px; }
+
+        /* The quest body is written like the game's QUEST STATUS output. */
+        .quest-log { background: #101010; border: 1px solid #333; border-radius: 3px; padding: 16px 18px; margin: 12px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.65; color: #C0C0C0; }
+        .quest-log p { margin: 0 0 14px; }
+        .quest-log p:last-child { margin-bottom: 0; }
+        .qnum, .qname { color: #FFFF00; }
+        .qwho, .qarea { color: #00FFFF; }
+        .qdesc { margin: 0 0 14px; line-height: 1.7; }
+        .qdesc p { margin: 0 0 14px; }
+        .qdesc p:last-child { margin-bottom: 0; }
+        .quest-log .muted { color: #888; }
+        .quest-log .hidden-goal .phase-goal { color: #777; font-style: italic; }
+
+
+        .phase-line { display: block; width: 100%; text-align: left; background: none; border: none; border-radius: 3px; padding: 3px 6px; margin: 0 -6px; font-family: inherit; font-size: 14px; line-height: 1.6; color: #C0C0C0; cursor: pointer; }
+        .phase-line:hover { background: #1c1c1c; }
+        .phase-line:focus-visible { outline: 1px solid #8787FF; }
+        .phase-line .caret { display: inline-block; width: 14px; color: #666; }
+        .phase-line[aria-expanded="true"] .caret { color: #8787FF; }
+        .phase-line .phase-num { color: #C0C0C0; }
+        .phase-line .phase-goal { color: #C0C0C0; }
+
+        .phase-panel { margin: 4px 0 10px 20px; padding: 10px 12px; background: #181818; border-left: 2px solid #333; border-radius: 0 3px 3px 0; font-family: "Inter", sans-serif; }
+        .phase-panel[hidden] { display: none; }
+        .phase-links { margin-bottom: 2px; }
+        .phase-links:empty { display: none; }
+        .chip { display: inline-block; font-size: 12px; padding: 2px 8px; margin: 2px 5px 0 0; border-radius: 3px; text-decoration: none; border: 1px solid #3a3a5a; background: #24242f; }
+        .chip-zone { color: #8787FF; }
+        .chip-room { color: #66d9d9; border-color: #2f4a4a; }
+        .chip-item { color: #66bb66; border-color: #2f4a2f; }
+        .chip-mob  { color: #ffaa44; border-color: #4a3a1f; }
+        .chip:hover { background: #33334a; }
+        .chip-id { color: #5a8a8a; }
+        .chip-mob .chip-id { color: #9a7a45; }
+        .item-entry { display: inline-block; vertical-align: top; margin: 0 6px 0 0; }
+        .item-source { font-size: 11px; color: #888; margin: 2px 0 0 3px; line-height: 1.5; }
+        .item-source a { color: #9a9adf; text-decoration: none; }
+        .item-source a:hover { text-decoration: underline; }
+        .item-source .src-room { color: #66d9d9; }
+
+        .comments { margin-top: 10px; padding-top: 8px; border-top: 1px solid #2a2a2a; }
+        .comment { font-size: 13px; margin-bottom: 8px; padding-left: 8px; border-left: 2px solid #3a3a5a; }
+        .comment-head { color: #888; font-size: 11px; margin-bottom: 2px; }
+        .comment-head strong { color: #aaa; font-size: 12px; }
+        .comment-body { color: #bbb; line-height: 1.45; white-space: pre-wrap; }
+        .comment-toggle { background: none; border: none; color: #44aa44; cursor: pointer; font-family: inherit; font-size: 12px; padding: 0; }
+        .comment-toggle:hover { text-decoration: underline; }
+        .comment-form { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; max-width: 480px; }
+        .comment-form input, .comment-form textarea { background: #2a2a2a; color: #ccc; border: 1px solid #555; border-radius: 3px; padding: 6px 8px; font-family: inherit; font-size: 13px; box-sizing: border-box; }
+        .comment-form textarea { min-height: 60px; resize: vertical; }
+        .comment-actions { display: flex; gap: 8px; align-items: center; }
+        .comment-actions button { padding: 5px 12px; border-radius: 3px; border: 1px solid #555; background: #333; color: #ccc; cursor: pointer; font-family: inherit; font-size: 12px; }
+        .comment-actions .c-post { background: #8787FF; color: #000; border-color: #8787FF; }
+        .comment-msg { font-size: 12px; color: #ff4444; }
+
+        .expand-row { display: flex; gap: 14px; font-size: 12px; margin: 12px 0 0; }
+        .expand-row a { color: #8787FF; text-decoration: none; }
+        .expand-row a:hover { text-decoration: underline; }
+        .pager { display: flex; justify-content: space-between; gap: 10px; margin: 22px 0 10px; font-size: 13px; }
+        .empty { color: #555; padding: 10px 0; }
+        #sticky-header { position: sticky; top: 0; z-index: 100; background: #1a1a1a; }
+    </style>
+</head>
+<body>
+    <div style="margin-bottom:6px;text-align:center;"><a href="index.html" style="text-decoration:none;"><img src="images/logo.png" alt="HukoDB" style="height:130px;cursor:pointer;"></a></div>
+    <div id="sticky-header">
+    <nav>
+        <a href="index.html">Search</a>
+        <a href="zones.html">Zones</a>
+        <a href="quests.html">Quests</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="leaderboard.html">Leaderboard</a>
+
+        <div class="dropdown">
+            <span class="dropbtn">Games ▼</span>
+            <div class="dropdown-content">
+                <a href="daily.html">Daily</a>
+                <!-- <a href="zonequiz.html">Zone Quiz</a> (hidden for now) -->
+                <a href="mobguess.html">Mob Guess</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <span class="dropbtn">Community Tools ▼</span>
+            <div class="dropdown-content">
+                <a href="market.html">Market</a>
+                <a href="lfg.html">LFG</a>
+            </div>
+        </div>
+        <div class="dropdown">
+            <span class="dropbtn">More ▼</span>
+            <div class="dropdown-content">
+                <a href="info.html">About</a>
+                <a href="ideas.html">Ideas</a>
+            </div>
+        </div>
+        <div class="dropdown">
+            <span class="dropbtn">Sites ▼</span>
+            <div class="dropdown-content">
+                <a href="https://annwn.info" target="_blank" rel="noopener">Annwn</a>
+                <a href="https://ooc.dune.net" target="_blank" rel="noopener">OOC</a>
+                <a href="https://alyria-online.com" target="_blank" rel="noopener">Alyria-Online</a>
+            </div>
+        </div>
+        <div class="dropdown" id="editor-dropdown" style="display:none;">
+            <span class="dropbtn">Editor ▼</span>
+            <div class="dropdown-content">
+                <a href="import.html">Add Equipment</a>
+                <a href="batch.html">Batch Import</a>
+            </div>
+        </div>
+        <span id="login-link"><a href="login.html">Login</a></span>
+        <span id="signup-link"><a href="signup.html" style="color:#44aa44;">Sign Up</a></span>
+        <span id="logout-link" style="display:none;"><a href="#" onclick="logout()">Logout</a></span>
+        <span id="admin-link" style="display:none;"><a href="admin.html" style="color:#FFD700;font-weight:bold;">Admin Panel</a></span>
+    </nav>
+    <script>document.querySelectorAll('nav a').forEach(function(a){if(a.href.split('/').pop()===location.pathname.split('/').pop())a.style.color='#00FFFF';});</script>
+    </div>
+
+    <div id="page-content">Loading...</div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+        var SUPABASE_URL = 'https://fpvwpxtsrmrmdvnswrzx.supabase.co';
+        var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZwdndweHRzcm1ybWR2bnN3cnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNzkyNTksImV4cCI6MjA5Mzg1NTI1OX0.gxsUTibmHHUhPydl9DTjpjfjGIghjW8WwGyIlAbFgMY';
+        var supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        var params = new URLSearchParams(window.location.search);
+        var number = parseInt(params.get('n'), 10);
+        var content = document.getElementById('page-content');
+        var questNumber = null;
+        var commentsByPhase = {};
+        var commentsReady = true;
+
+        if (isNaN(number)) {
+            content.innerHTML = '<p>No quest selected. <a href="quests.html">Browse all quests</a></p>';
+        } else {
+            questNumber = number;
+            loadQuest(number);
+        }
+
+        function loadQuest(n) {
+            var bucket = String(Math.floor(n / 100) * 100);
+            while (bucket.length < 4) bucket = '0' + bucket;
+
+            Promise.all([
+                fetch('quests/q/' + bucket + '.json').then(function(r) { return r.json(); }),
+                fetch('quests/index.json').then(function(r) { return r.json(); })
+            ]).then(function(res) {
+                var bucketData = res[0];
+                var index = res[1];
+                var quest = bucketData[n];
+                if (!quest) {
+                    content.innerHTML = '<p>Quest ' + n + ' not found. <a href="quests.html">Browse all quests</a></p>';
+                    return;
+                }
+                document.title = quest.name + ' - Quest ' + n + ' - HukoDB';
+                render(quest, index);
+                loadComments(n);
+            }).catch(function() {
+                content.innerHTML = '<p>Could not load quest ' + n + '. <a href="quests.html">Back to quests</a></p>';
+            });
+        }
+
+        function render(quest, index) {
+            var pos = -1;
+            for (var i = 0; i < index.length; i++) {
+                if (index[i][0] === quest.n) { pos = i; break; }
+            }
+            var prev = pos > 0 ? index[pos - 1] : null;
+            var next = pos >= 0 && pos < index.length - 1 ? index[pos + 1] : null;
+
+            var master = masterParts(quest.qm);
+            // The description often opens with "X is the master in charge of this
+            // quest." The line above says that already, so drop the repeat.
+            var desc = String(quest.d || '').replace(/^[^.]*is the (?:master|mistress) in charge of this quest\.\s*/i, '');
+
+            var html = '<p class="back"><a href="quests.html">&larr; All quests</a></p>';
+            html += '<h2>Quest: ' + escHtml(quest.name) + '</h2>';
+            html += '<div class="quest-log">';
+
+            html += '<p>This quest [ <span class="qnum">' + quest.n + '</span> ] is called \' <span class="qname">' + escHtml(quest.name) + '</span> \',<br>'
+                + 'for Adventurers ' + levelPhrase(quest) + '.</p>';
+
+            if (master.name.toLowerCase() === 'unknown') {
+                html += '<p class="muted">The quest master is not known.</p>';
+            } else {
+                html += '<p><span class="qwho">' + escHtml(master.name) + '</span>'
+                    + (master.area ? ' [ <span class="qarea">' + escHtml(master.area) + '</span> ]' : '')
+                    + ' is the master in charge of this quest.</p>';
+            }
+
+            if (desc) {
+                html += '<div class="qdesc">' + paragraphs(desc) + '</div>';
+            }
+
+            html += '<p>You have <span class="qnum">' + (quest.min > 0 ? quest.min : '?') + '</span> minutes remaining to complete this quest.</p>';
+
+            if (quest.p.length === 0) {
+                html += '<p class="empty">No phases recorded for this quest.</p>';
+            } else {
+                html += '<p><span class="qname">' + escHtml(quest.name) + '</span> consists of:</p>';
+
+                quest.p.forEach(function(p) {
+                    var hidden = /^\(?hidden/i.test(p.d);
+                    html += '<div class="log-phase' + (hidden ? ' hidden-goal' : '') + '" id="step-' + p.n + '" data-phase="' + p.n + '">'
+                        + '<button type="button" class="phase-line" aria-expanded="false" aria-controls="panel-' + p.n + '">'
+                        + '<span class="caret">&#9656;</span>'
+                        + '<span class="phase-num">Phase ' + p.n + ' :</span> '
+                        + '<span class="phase-goal">' + escHtml(p.d) + '</span>'
+                        + '</button>'
+                        + '<div class="phase-panel" id="panel-' + p.n + '" data-phase="' + p.n + '" hidden>'
+                        + '<div class="phase-links" data-phase="' + p.n + '"></div>'
+                        + '<div class="comments" data-phase="' + p.n + '">'
+                        + '<div class="comment-list"></div>'
+                        + '<button type="button" class="comment-toggle">+ Add comment</button>'
+                        + '<div class="comment-form" style="display:none;">'
+                        + '<input type="text" class="c-name" maxlength="40" placeholder="Your name" value="' + escHtml(savedName()) + '">'
+                        + '<textarea class="c-text" maxlength="1000" placeholder="What helped you with this phase?"></textarea>'
+                        + '<div class="comment-actions"><button type="button" class="c-post">Post</button>'
+                        + '<button type="button" class="c-cancel">Cancel</button><span class="comment-msg"></span></div>'
+                        + '</div></div></div></div>';
+                });
+
+                html += '<p class="comment-note muted" style="font-size:12px;margin:12px 0 0;">Click a phase for links and player comments.</p>';
+                html += '<p class="expand-row"><a href="#" id="expand-all">[+] Expand all</a><a href="#" id="collapse-all">[-] Collapse all</a></p>';
+            }
+
+            html += '</div>';
+
+            html += '<div class="pager">'
+                + '<span>' + (prev ? '<a href="quest.html?n=' + prev[0] + '">&larr; ' + escHtml(prev[1]) + '</a>' : '') + '</span>'
+                + '<span>' + (next ? '<a href="quest.html?n=' + next[0] + '">' + escHtml(next[1]) + ' &rarr;</a>' : '') + '</span>'
+                + '</div>';
+
+            content.innerHTML = html;
+            loadLinks(quest);
+        }
+
+        function masterParts(qm) {
+            var text = String(qm || '');
+            var m = text.match(/^(.*?)\s*\[(.*)\]\s*$/);
+            if (m) return { name: m[1].trim(), area: m[2].trim() };
+            return { name: text.trim(), area: '' };
+        }
+
+        function levelPhrase(q) {
+            if (!q.lo || q.lo <= 0) return 'of any level';
+            if (q.hi > 0 && q.hi !== q.lo) return 'levels ' + q.lo + ' to ' + q.hi;
+            return 'level ' + q.lo;
+        }
+
+        content.addEventListener('click', function(ev) {
+            if (ev.target.id === 'expand-all' || ev.target.id === 'collapse-all') {
+                ev.preventDefault();
+                var open = ev.target.id === 'expand-all';
+                document.querySelectorAll('.phase-line').forEach(function(line) { setPanel(line, open); });
+                return;
+            }
+
+            var line = ev.target.closest('.phase-line');
+            if (line) {
+                var isOpen = line.getAttribute('aria-expanded') === 'true';
+                setPanel(line, !isOpen);
+            }
+        });
+
+        function setPanel(line, open) {
+            line.setAttribute('aria-expanded', open ? 'true' : 'false');
+            line.querySelector('.caret').innerHTML = open ? '&#9662;' : '&#9656;';
+            var panel = document.getElementById(line.getAttribute('aria-controls'));
+            if (panel) panel.hidden = !open;
+        }
+
+        // ------------------------------------------------------------
+        // Links from the phase wording to the item, mob, room and zone pages
+        //
+        // Phases follow one pattern: a verb, the thing, then the area in
+        // brackets. "Journey to The Living Wall [Maldra Keep]." A link
+        // only appears when the name is found in the live data, so a
+        // wrong room, item or mob name stays plain text until it is fixed.
+        // ------------------------------------------------------------
+        var VERBS = ['journey to', 'journey', 'visit', 'defeat', 'recover and keep', 'recover', 'locate and deliver', 'locate and retrieve', 'locate', 'deliver', 'destroy', 'rescue', 'possess', 'complete', 'kill', 'give', 'buy', 'use', 'obtain', 'find', 'retrieve', 'purchase'];
+        var MARKER = /^(fresh object required|buy|give|any|no drop|\d+\s*-\s*\d+|.*required)$/i;
+        var zoneLookup = null;
+
+        function parsePhase(text) {
+            var areas = [];
+            var base = String(text || '').replace(/\[([^\]]*)\]/g, function(m, inner) {
+                var v = inner.trim();
+                if (!MARKER.test(v)) areas.push(v);
+                return ' ';
+            });
+            base = base.replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+
+            var lower = base.toLowerCase();
+            var verb = '';
+            for (var i = 0; i < VERBS.length; i++) {
+                if (lower.indexOf(VERBS[i] + ' ') === 0) { verb = VERBS[i]; break; }
+            }
+            if (verb) base = base.slice(verb.length).trim();
+            // "10/10 of the spear...", "1 of a black fur hat...": drop the count
+            // and keep the article, because the item name includes it.
+            base = base.replace(/^\d+\s*(?:\/\s*\d+)?\s+of\s+/i, '');
+
+                                        var targets = [base];
+            var deliverTo = '';
+            var toAt = base.toLowerCase().indexOf(' to ');
+            if (toAt > 0) {
+                targets.push(base.slice(0, toAt).trim());
+                targets.push(base.slice(toAt + 4).trim());
+                // In "deliver X to Y", Y is the person who receives the item,
+                // not a place where the item drops.
+                if (/deliver|give/i.test(verb)) deliverTo = base.slice(toAt + 4).trim();
+            }
+            targets = targets.filter(function(t) {
+                return t && t.length >= 3 && t.length <= 90 && !/[\",()]/.test(t);
+            });
+
+            return { verb: verb, area: areas[0] || '', targets: targets, deliverTo: deliverTo };
+        }
+
+        // Game numbers are shown in full. Where the data only has a long hash,
+        // the first eight characters are enough to tell entries apart.
+        function shortId(id) {
+            var s = String(id === null || id === undefined ? '' : id);
+            if (!s) return '';
+            return /^\d+$/.test(s) ? s : s.slice(0, 8);
+        }
+
+        function idTag(id) {
+            var s = shortId(id);
+            return s ? ' <span class="chip-id">#' + escHtml(s) + '</span>' : '';
+        }
+
+        function orNames(names) {
+            return names.map(function(n) { return 'name.ilike.\"' + n.replace(/\"/g, '') + '\"'; }).join(',');
+        }
+
+        // Many ilike clauses in one request make Postgres time out, so the
+        // names go out in small groups and the rows are joined afterwards.
+        async function orQuery(table, columns, names) {
+            var groups = [];
+            for (var i = 0; i < names.length; i += 4) groups.push(names.slice(i, i + 4));
+            var results = await Promise.all(groups.map(function(g) {
+                return supabase.from(table).select(columns).or(orNames(g)).limit(100);
+            }));
+            var rows = [];
+            results.forEach(function(r) { (r.data || []).forEach(function(row) { rows.push(row); }); });
+            return rows;
+        }
+
+        // rooms_db is large and a pile of ilike checks makes it time out, so it
+        // is asked with an exact name list first. If that finds nothing, one
+        // small case-insensitive check follows.
+        async function roomLookup(names) {
+            var res = await supabase.from('rooms_db').select('name,area,uid').in('name', names).limit(200);
+            var rows = res.data || [];
+            if (rows.length) return rows;
+            var alt = await supabase.from('rooms_db').select('name,area,uid').or(orNames(names.slice(0, 3))).limit(100);
+            return alt.data || [];
+        }
+
+        async function loadZones() {
+            if (zoneLookup) return zoneLookup;
+            try {
+                var cached = sessionStorage.getItem('quest_zones');
+                var list = cached ? JSON.parse(cached) : null;
+                if (!list) {
+                    var r = await supabase.rpc('get_zone_item_counts');
+                    list = (r.data || []).map(function(z) { return z.area; });
+                    sessionStorage.setItem('quest_zones', JSON.stringify(list));
+                }
+                zoneLookup = {};
+                list.forEach(function(a) { zoneLookup[a.toLowerCase()] = a; });
+            } catch (e) {
+                zoneLookup = {};
+            }
+            return zoneLookup;
+        }
+
+        async function loadLinks(quest) {
+            if (!quest.p || !quest.p.length) return;
+
+            var parsed = {};
+            var names = {};
+            var master = masterParts(quest.qm);
+            if (master.name && master.name !== 'unknown') names[master.name.toLowerCase()] = master.name;
+
+            quest.p.forEach(function(p) {
+                var info = parsePhase(p.d);
+                parsed[p.n] = info;
+                info.targets.forEach(function(t) { names[t.toLowerCase()] = t; });
+            });
+
+            var wanted = Object.keys(names).slice(0, 20).map(function(k) { return names[k]; });
+            var items = {}, mobs = {}, rooms = {};
+            var itemSources = {};
+
+            try {
+                var zones = await loadZones();
+                if (wanted.length) {
+                    var found = await Promise.all([
+                        orQuery('items_db', 'itemid,name', wanted),
+                        orQuery('mobs_db', 'mobid,name', wanted),
+                        roomLookup(wanted)
+                    ]);
+                    // Two rows can share a name (a game number and a hash).
+                    // Keep the game number, because it is the one players see.
+                    found[0].forEach(function(r) {
+                        var k = r.name.toLowerCase();
+                        if (!items[k] || (/^\d+$/.test(String(r.itemid)) && !/^\d+$/.test(String(items[k].itemid)))) items[k] = r;
+                    });
+                    found[1].forEach(function(r) {
+                        var k = r.name.toLowerCase();
+                        if (!mobs[k] || (/^\d+$/.test(String(r.mobid)) && !/^\d+$/.test(String(mobs[k].mobid)))) mobs[k] = r;
+                    });
+                    found[2].forEach(function(r) {
+                        var k = r.name.toLowerCase();
+                        if (!rooms[k]) rooms[k] = [];
+                        rooms[k].push(r);
+                    });
+                }
+
+                var itemIds = {};
+                Object.keys(items).forEach(function(k) { itemIds[String(items[k].itemid)] = true; });
+                itemSources = await loadItemSources(Object.keys(itemIds).slice(0, 20));
+
+                var masterLink = master.name ? mobs[master.name.toLowerCase()] : null;
+                if (masterLink) {
+                    var who = document.querySelector('.quest-log .qwho');
+                    if (who) {
+                        who.outerHTML = '<a class="qwho" href="mob.html?mobid=' + encodeURIComponent(String(masterLink.mobid)) + '">' + escHtml(master.name) + '</a>';
+                    }
+                }
+
+                var masterArea = master.area && zones[master.area.toLowerCase()];
+                if (masterArea) {
+                    var areaEl = document.querySelector('.quest-log .qarea');
+                    if (areaEl) {
+                        areaEl.outerHTML = '<a class="qarea" href="zone.html?area=' + encodeURIComponent(masterArea) + '">' + escHtml(masterArea) + '</a>';
+                    }
+                }
+
+                quest.p.forEach(function(p) {
+                    var box = document.querySelector('.phase-links[data-phase="' + p.n + '"]');
+                    if (!box) return;
+                    var info = parsed[p.n];
+                    var html = '';
+
+                    if (info.area && zones[info.area.toLowerCase()]) {
+                        var area = zones[info.area.toLowerCase()];
+                        html += '<a class="chip chip-zone" href="zone.html?area=' + encodeURIComponent(area) + '">Zone: ' + escHtml(area) + '</a>';
+                    }
+
+                    var mobFirst = /^(visit|defeat|kill|rescue)/.test(info.verb);
+                    var roomFirst = /^(journey|locate|complete)/.test(info.verb);
+                    info.targets.forEach(function(t) {
+                        var key = t.toLowerCase();
+                        var room = null;
+                        var candidates = rooms[key] || [];
+                        candidates.forEach(function(r) {
+                            if (!room) { room = r; return; }
+                            if (info.area && r.area && r.area.toLowerCase() === info.area.toLowerCase()) room = r;
+                        });
+                        if (roomFirst && room) {
+                            var roomVal = room.uid ? String(room.uid) : room.name;
+                            html += '<a class="chip chip-room" title="room id ' + escHtml(String(room.uid || room.name)) + '" href="rooms.html?q=' + encodeURIComponent(roomVal) + '">Room: ' + escHtml(room.name) + idTag(room.uid) + '</a>';
+                        }
+                        var isDeliverTo = info.deliverTo && key === info.deliverTo.toLowerCase();
+                        if (mobFirst && mobs[key]) {
+                            html += mobChip(mobs[key]);
+                        } else if (items[key]) {
+                            html += itemEntry(items[key], itemSources[String(items[key].itemid)], info.area);
+                        } else if (mobs[key]) {
+                            html += mobChip(mobs[key], isDeliverTo ? 'Deliver to' : 'Mob');
+                        }
+                    });
+
+                    box.innerHTML = html;
+                });
+            } catch (e) {
+                // Links are a bonus: leave the phase text as it is on any error.
+            }
+        }
+
+        async function loadItemSources(itemIds) {
+            var out = {};
+            if (!itemIds.length) return out;
+
+            var locRes = await supabase.from('itemsloc_db')
+                .select('itemid, area, room, mobid, hits')
+                .in('itemid', itemIds)
+                .limit(400);
+            var rows = locRes.data || [];
+            if (!rows.length) return out;
+
+            // A row that names a mob is more useful than a bare room, so those
+            // come first, then the rows with the most confirmed hits.
+            rows.sort(function(a, b) {
+                var mobDiff = (b.mobid ? 1 : 0) - (a.mobid ? 1 : 0);
+                if (mobDiff) return mobDiff;
+                return (parseInt(b.hits, 10) || 0) - (parseInt(a.hits, 10) || 0);
+            });
+
+            var seen = {};
+            var mobIds = {};
+            var roomNames = {};
+            var roomAreas = {};
+            rows.forEach(function(r) {
+                var key = r.itemid + '|' + (r.area || '') + '|' + (r.room || '') + '|' + (r.mobid || '');
+                if (seen[key]) return;
+                seen[key] = true;
+                if (r.mobid) mobIds[String(r.mobid)] = true;
+                if (r.room && r.room !== '-' && r.area) {
+                    roomNames[r.room] = true;
+                    roomAreas[r.area] = true;
+                }
+            });
+
+            var ids = Object.keys(mobIds).slice(0, 30);
+            var names = Object.keys(roomNames);
+            var areas = Object.keys(roomAreas);
+            var mobNames = {}, mobRooms = {}, nameToNum = {};
+
+            var tasks = [];
+            if (ids.length) {
+                tasks.push(supabase.from('mobs_db').select('mobid, name').in('mobid', ids));
+                tasks.push(supabase.from('mobsloc_db').select('mobid, area, room, hits').in('mobid', ids).limit(400));
+            }
+            if (names.length && areas.length) {
+                tasks.push(supabase.from('rooms_db').select('name, area, uid').in('name', names).in('area', areas).limit(500));
+            }
+            if (!tasks.length) return out;
+
+            var res = await Promise.all(tasks);
+            var idx = 0;
+            if (ids.length) {
+                (res[idx++].data || []).forEach(function(m) { mobNames[String(m.mobid)] = m.name; });
+                var mobLocRows = (res[idx++].data || []);
+                mobLocRows.sort(function(a, b) { return (parseInt(b.hits, 10) || 0) - (parseInt(a.hits, 10) || 0); });
+                mobLocRows.forEach(function(m) {
+                    var id = String(m.mobid);
+                    if (!m.room || m.room === '-') return;
+                    if (!mobRooms[id]) mobRooms[id] = { name: m.room, area: m.area || '' };
+                });
+            }
+            if (idx < res.length) {
+                (res[idx].data || []).forEach(function(r) {
+                    var key = (r.area || '') + '|' + r.name;
+                    if (!nameToNum[key]) nameToNum[key] = String(r.uid);
+                });
+            }
+
+            var seenItem = {};
+            rows.forEach(function(r) {
+                var itemid = String(r.itemid);
+                var mobid = r.mobid ? String(r.mobid) : '';
+                var fallback = mobid ? mobRooms[mobid] : null;
+                var roomName = (r.room && r.room !== '-') ? r.room : (fallback ? fallback.name : '');
+                var area = r.area || (fallback ? fallback.area : '');
+                var roomNum = roomName && area ? nameToNum[area + '|' + roomName] : '';
+
+                if (!out[itemid]) out[itemid] = [];
+                var dedupe = itemid + '|' + mobid + '|' + roomName;
+                if (seenItem[dedupe] || out[itemid].length >= 6) return;
+                seenItem[dedupe] = true;
+                out[itemid].push({
+                    mobid: mobid,
+                    mobName: mobid ? (mobNames[mobid] || '') : '',
+                    roomName: roomName,
+                    roomNum: roomNum,
+                    area: area
+                });
+            });
+
+            return out;
+        }
+
+        // An item shows where it comes from: the mob that carries it and the
+        // room that mob is in, taken from itemsloc_db and mobsloc_db.
+        function itemEntry(item, sources, area) {
+            var html = '<span class="item-entry"><a class="chip chip-item" title="item id ' + escHtml(String(item.itemid)) + '" href="item.html?name=' + encodeURIComponent(item.name) + '">Item: ' + escHtml(item.name) + '</a>';
+            // When the phase names a zone, only places in that zone are shown.
+            // An item can drop in several rooms, so list them up to four.
+            var list = sources || [];
+            if (area) {
+                var wanted = area.toLowerCase();
+                list = list.filter(function(s) { return s.area && s.area.toLowerCase() === wanted; });
+            }
+
+            var shownRooms = {};
+            var shown = 0;
+            list.forEach(function(src) {
+                if (shown >= 4) return;
+                if (src.roomName) {
+                    if (shownRooms[src.roomName]) return;
+                    shownRooms[src.roomName] = true;
+                }
+                var parts = [];
+                if (src.mobName) {
+                    parts.push('on <a href="mob.html?mobid=' + encodeURIComponent(src.mobid) + '">' + escHtml(src.mobName) + '</a>');
+                }
+                if (src.roomName) {
+                    var roomText = escHtml(src.roomName) + (src.roomNum ? ' #' + escHtml(src.roomNum) : '');
+                    var roomHtml = src.roomNum
+                        ? '<a href="rooms.html?q=' + encodeURIComponent(src.roomNum) + '">' + roomText + '</a>'
+                        : roomText;
+                    parts.push('in <span class="src-room">' + roomHtml + '</span>');
+                } else if (src.area) {
+                    parts.push('in <span class="src-room">' + escHtml(src.area) + '</span>');
+                }
+                if (!parts.length) return;
+                shown++;
+                html += '<div class="item-source">Found ' + parts.join(' ') + '</div>';
+            });
+
+            if (area && sources && sources.length && !shown) {
+                html += '<div class="item-source">No known drop in ' + escHtml(area) + '</div>';
+            }
+            return html + '</span>';
+        }
+
+        function mobChip(mob, label) {
+            return '<a class="chip chip-mob" title="mob id ' + escHtml(String(mob.mobid)) + '" href="mob.html?mobid=' + encodeURIComponent(String(mob.mobid)) + '">' + (label || 'Mob') + ': ' + escHtml(mob.name) + idTag(mob.mobid) + '</a>';
+        }
+
+        async function loadComments(n) {
+            var res = await supabase
+                .from('quest_comments')
+                .select('phase_number, display_name, comment_text, created_at')
+                .eq('quest_number', n)
+                .order('created_at', { ascending: true });
+
+            if (res.error) {
+                commentsReady = false;
+                document.querySelectorAll('.comment-toggle, .comment-form').forEach(function(el) { el.style.display = 'none'; });
+                var note = document.querySelector('.comment-note');
+                if (note) note.textContent = 'Comments are not open yet.';
+                return;
+            }
+
+            commentsByPhase = {};
+            (res.data || []).forEach(function(c) {
+                var key = c.phase_number;
+                if (!commentsByPhase[key]) commentsByPhase[key] = [];
+                commentsByPhase[key].push(c);
+            });
+            renderComments();
+        }
+
+        function renderComments() {
+            document.querySelectorAll('.comments').forEach(function(box) {
+                var phase = box.getAttribute('data-phase');
+                var list = commentsByPhase[phase] || [];
+                var listEl = box.querySelector('.comment-list');
+                listEl.innerHTML = list.map(function(c) {
+                    return '<div class="comment">'
+                        + '<div class="comment-head"><strong>' + escHtml(c.display_name) + '</strong> &middot; ' + escHtml(formatDate(c.created_at)) + '</div>'
+                        + '<div class="comment-body">' + escHtml(c.comment_text) + '</div>'
+                        + '</div>';
+                }).join('');
+
+                var toggle = box.querySelector('.comment-toggle');
+                if (toggle) toggle.textContent = list.length ? '+ Add comment (' + list.length + ')' : '+ Add comment';
+            });
+        }
+
+        content.addEventListener('click', async function(ev) {
+            var toggle = ev.target.closest('.comment-toggle');
+            if (toggle) {
+                var form = toggle.parentNode.querySelector('.comment-form');
+                var open = form.style.display !== 'none';
+                form.style.display = open ? 'none' : 'flex';
+                if (!open) {
+                    form.querySelector('.c-text').focus();
+                    var nameInput = form.querySelector('.c-name');
+                    if (!nameInput.value) nameInput.value = savedName();
+                }
+                return;
+            }
+
+            var cancel = ev.target.closest('.c-cancel');
+            if (cancel) {
+                var f = cancel.closest('.comment-form');
+                f.style.display = 'none';
+                f.querySelector('.comment-msg').textContent = '';
+                return;
+            }
+
+            var post = ev.target.closest('.c-post');
+            if (!post) return;
+
+            var box = post.closest('.comments');
+            var phase = parseInt(box.getAttribute('data-phase'), 10);
+            var formEl = post.closest('.comment-form');
+            var name = formEl.querySelector('.c-name').value.trim();
+            var text = formEl.querySelector('.c-text').value.trim();
+            var msg = formEl.querySelector('.comment-msg');
+
+            if (!name) { msg.textContent = 'Enter your name.'; return; }
+            if (!text) { msg.textContent = 'Enter a comment.'; return; }
+            if (!commentsReady) { msg.textContent = 'Comments are not open yet.'; return; }
+
+            post.disabled = true;
+            msg.style.color = '#888';
+            msg.textContent = 'Posting...';
+
+            var res = await supabase.from('quest_comments').insert({
+                quest_number: questNumber,
+                phase_number: phase,
+                display_name: name,
+                comment_text: text
+            });
+
+            post.disabled = false;
+
+            if (res.error) {
+                msg.style.color = '#ff4444';
+                msg.textContent = 'Error: ' + res.error.message;
+                return;
+            }
+
+            localStorage.setItem('quest_comment_name', name);
+            formEl.querySelector('.c-text').value = '';
+            formEl.style.display = 'none';
+            msg.textContent = '';
+            await loadComments(questNumber);
+        });
+
+        // The database stores each description as one long line with no line
+        // breaks, so break it into paragraphs of about three sentences at
+        // sentence ends. The words and the order do not change.
+        function paragraphs(text) {
+            var sentences = String(text)
+                .replace(/([.!?])\s+(?=[A-Z"'(])/g, '$1\u0001')
+                .split('\u0001')
+                .map(function(s) { return s.trim(); })
+                .filter(function(s) { return s; });
+
+            var out = [];
+            var buf = '';
+            var count = 0;
+
+            sentences.forEach(function(s) {
+                buf = buf ? buf + ' ' + s : s;
+                count++;
+                if (count >= 3 || buf.length >= 320) {
+                    out.push(buf);
+                    buf = '';
+                    count = 0;
+                }
+            });
+            if (buf) out.push(buf);
+
+            return out.map(function(p) { return '<p>' + escHtml(p) + '</p>'; }).join('');
+        }
+
+        function savedName() {
+            return localStorage.getItem('quest_comment_name') || localStorage.getItem('username') || '';
+        }
+
+        function formatDate(s) {
+            if (!s) return '';
+            var d = new Date(s);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function escHtml(s) {
+            if (s === null || s === undefined) return '';
+            var d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+    </script>
+
+    <script>
+        function hasSession() { return Object.keys(localStorage).some(function(k){return k.startsWith('sb-') && localStorage.getItem(k);}); }
+        if (sessionStorage.getItem('editor_logged_in') === 'true') {
+            document.getElementById('editor-dropdown').style.display = 'inline-block';
+            document.getElementById('admin-link').style.display = 'inline';
+            document.getElementById('logout-link').style.display = 'inline';
+            document.getElementById('login-link').style.display = 'none';
+        }
+        if (localStorage.getItem('user_logged_in') === 'true' || hasSession()) {
+            document.getElementById('login-link').style.display = 'none';
+            document.getElementById('signup-link').style.display = 'none';
+            document.getElementById('admin-link').style.display = 'inline';
+            document.getElementById('logout-link').style.display = 'inline';
+        }
+        function logout() {
+            Object.keys(localStorage).filter(function(k){return k.startsWith('sb-');}).forEach(function(k){localStorage.removeItem(k);});
+            sessionStorage.removeItem('editor_logged_in');
+            sessionStorage.removeItem('editor_name');
+            localStorage.removeItem('user_logged_in');
+            localStorage.removeItem('username');
+            location.reload();
+        }
+    </script>
+<script src="nav-collapse.js"></script>
+</body>
+</html>
